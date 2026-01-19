@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ArcStrike - Archery Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <!-- React CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: white;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    
+    #root {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    
+    .game-container {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      backdrop-filter: blur(10px);
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+    
+    .header h1 {
+      font-size: 2.8rem;
+      background: linear-gradient(45deg, #22c55e, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(56, 189, 248, 0.3);
+    }
+    
+    .stats-container {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(30, 41, 59, 0.8);
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    
+    .stat {
+      text-align: center;
+    }
+    
+    .stat-label {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin-bottom: 5px;
+    }
+    
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #22c55e;
+    }
+    
+    .health-bar {
+      width: 200px;
+      height: 12px;
+      background: #475569;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 10px auto;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .health-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #3b82f6);
+      transition: width 0.3s ease;
+      border-radius: 6px;
+    }
+    
+    canvas {
+      display: block;
+      width: 100%;
+      height: 500px;
+      max-height: 70vh;
+      border-radius: 15px;
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      cursor: crosshair;
+      touch-action: none;
+    }
+    
+    .controls {
+      margin-top: 25px;
+      text-align: center;
+    }
+    
+    .btn {
+      background: linear-gradient(45deg, #22c55e, #0ea5e9);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      font-size: 1.1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 0 10px;
+      font-weight: bold;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+    }
+    
+    .btn:active {
+      transform: translateY(1px);
+    }
+    
+    .instructions {
+      background: rgba(30, 41, 59, 0.8);
+      padding: 20px;
+      border-radius: 12px;
+      margin-top: 25px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    
+    .instructions h3 {
+      color: #38bdf8;
+      margin-bottom: 10px;
+      font-size: 1.3rem;
+    }
+    
+    .instructions ul {
+      list-style: none;
+      padding-left: 10px;
+    }
+    
+    .instructions li {
+      margin: 8px 0;
+      padding-left: 25px;
+      position: relative;
+      color: #cbd5e1;
+    }
+    
+    .instructions li:before {
+      content: '🎯';
+      position: absolute;
+      left: 0;
+    }
+    
+    .hit-effect {
+      position: absolute;
+      pointer-events: none;
+      animation: hitPulse 0.5s ease-out;
+    }
+    
+    @keyframes hitPulse {
+      0% { transform: scale(0.5); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+    
+    @keyframes damageFloat {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-50px); opacity: 0; }
+    }
+    
+    .particle {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+    
+    .mobile-controls {
+      display: none;
+      margin-top: 20px;
+      justify-content: center;
+      gap: 20px;
+    }
+    
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      canvas {
+        height: 400px;
+      }
+      
+      .stats-container {
+        flex-direction: column;
+        gap: 15px;
+      }
+      
+      .mobile-controls {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useRef, useEffect, useState, useCallback } = React;
+
+    function ArcherGame() {
+      const canvasRef = useRef(null);
+      const animationRef = useRef(null);
+      const lastTimeRef = useRef(0);
+      
+      // Game state
+      const [score, setScore] = useState(0);
+      const [combo, setCombo] = useState(0);
+      const [arrows, setArrows] = useState(10);
+      const [targetHealth, setTargetHealth] = useState(100);
+      const [windSpeed, setWindSpeed] = useState(0);
+      const [isDragging, setIsDragging] = useState(false);
+      const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+      const [dragEnd, setDragEnd] = useState({ x: 0, y: 0 });
+      const [showAimLine, setShowAimLine] = useState(false);
+      const [gameActive, setGameActive] = useState(true);
+      
+      // Game objects
+      const [activeArrows, setActiveArrows] = useState([]);
+      const [targets, setTargets] = useState([]);
+      const [particles, setParticles] = useState([]);
+      const [hitEffects, setHitEffects] = useState([]);
+      
+      // Physics constants
+      const GRAVITY = 0.2;
+      const WIND_INFLUENCE = 0.05;
+      const AIR_RESISTANCE = 0.99;
+      
+     
+      useEffect(() => {
+        initGame();
+        
+   
+        setWindSpeed((Math.random() - 0.5) * 4);
+        
+       
+        const initialTargets = [];
+        for (let i = 0; i < 3; i++) {
+          initialTargets.push({
+            id: i,
+            x: 600 + Math.random() * 200,
+            y: 100 + Math.random() * 200,
+            radius: 20 + Math.random() * 15,
+            health: 100,
+            moving: Math.random() > 0.5,
+            speed: Math.random() * 1 + 0.5,
+            direction: Math.random() > 0.5 ? 1 : -1
+          });
+        }
+        setTargets(initialTargets);
+        
+        return () => {
+          if (animationRef.current) {
+            cancelAnimationFrame(animationRef.current);
+          }
+        };
+      }, []);
+      
+      // Game loop
+      useEffect(() => {
+        if (!gameActive) return;
+        
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        
+        const gameLoop = (timestamp) => {
+          const deltaTime = timestamp - lastTimeRef.current || 0;
+          lastTimeRef.current = timestamp;
+          
+          // Clear canvas
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          
+          // Draw background
+          drawBackground(ctx, canvas);
+          
+          // Update and draw arrows
+          updateArrows(ctx, deltaTime);
+          
+          // Update and draw targets
+          updateTargets(ctx, deltaTime);
+          
+          // Draw archer
+          drawArcher(ctx, canvas);
+          
+          // Draw aim line
+          if (showAimLine) {
+            drawAimLine(ctx);
+          }
+          
+          // Draw particles and effects
+          updateParticles(ctx, deltaTime);
+          updateHitEffects(ctx, deltaTime);
+          
+          // Draw wind indicator
+          drawWindIndicator(ctx, canvas);
+          
+          animationRef.current = requestAnimationFrame(gameLoop);
+        };
+        
+        animationRef.current = requestAnimationFrame(gameLoop);
+        
+        return () => {
+          if (animationRef.current) {
+            cancelAnimationFrame(animationRef.current);
+          }
+        };
+      }, [showAimLine, gameActive, dragStart, dragEnd]);
+      
+      // Drawing functions
+      const drawBackground = (ctx, canvas) => {
+        // Sky gradient
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        gradient.addColorStop(0, '#1e293b');
+        gradient.addColorStop(1, '#0f172a');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Mountains
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        for (let i = 0; i < canvas.width; i += 50) {
+          const height = 150 + Math.sin(i * 0.01) * 30;
+          ctx.lineTo(i, canvas.height - height);
+        }
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.fill();
+        
+        // Ground
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+        
+        // Grass
+        ctx.fillStyle = '#22c55e';
+        for (let i = 0; i < canvas.width; i += 20) {
+          const height = 20 + Math.random() * 10;
+          ctx.fillRect(i, canvas.height - 50, 15, -height);
+        }
+      };
+      
+      const drawArcher = (ctx, canvas) => {
+        const archerX = 80;
+        const archerY = canvas.height - 80;
+        
+        // Archer body
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(archerX, archerY, 15, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Bow
+        ctx.strokeStyle = '#8b4513';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        const bowAngle = showAimLine ? 
+          Math.atan2(dragEnd.y - dragStart.y, dragEnd.x - dragStart.x) : 
+          Math.PI / 6;
+        const bowRadius = 30;
+        ctx.arc(archerX + 25, archerY, bowRadius, bowAngle - Math.PI/3, bowAngle + Math.PI/3);
+        ctx.stroke();
+        
+        // Arrow on bow (when aiming)
+        if (showAimLine) {
+          ctx.strokeStyle = '#eab308';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(archerX, archerY);
+          ctx.lineTo(
+            archerX + Math.cos(bowAngle) * 40,
+            archerY + Math.sin(bowAngle) * 40
+          );
+          ctx.stroke();
+        }
+      };
+      
+      const drawAimLine = (ctx) => {
+        if (!isDragging) return;
+        
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(dragStart.x, dragStart.y);
+        ctx.lineTo(dragEnd.x, dragEnd.y);
+        ctx.stroke();
+        
+        // Draw prediction dots
+        const powerX = (dragStart.x - dragEnd.x) * 0.2;
+        const powerY = (dragStart.y - dragEnd.y) * 0.2;
+        
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+        for (let i = 1; i <= 10; i++) {
+          const t = i * 0.1;
+          const x = dragStart.x + powerX * t + (windSpeed * WIND_INFLUENCE * t * t * 50);
+          const y = dragStart.y + powerY * t + (GRAVITY * t * t * 50);
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+      
+      const drawWindIndicator = (ctx, canvas) => {
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 16px Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Wind: ${windSpeed.toFixed(1)}`, canvas.width - 20, 30);
+        
+        // Wind arrow
+        const arrowLength = 50;
+        const arrowX = canvas.width - 80;
+        const arrowY = 60;
+        
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(arrowX, arrowY);
+        ctx.lineTo(arrowX + windSpeed * 5, arrowY);
+        ctx.stroke();
+        
+        // Arrow head
+        if (windSpeed !== 0) {
+          ctx.beginPath();
+          const headX = arrowX + windSpeed * 5;
+          ctx.moveTo(headX, arrowY);
+          ctx.lineTo(headX - Math.sign(windSpeed) * 10, arrowY - 5);
+          ctx.lineTo(headX - Math.sign(windSpeed) * 10, arrowY + 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      };
+      
+      // Game logic functions
+      const updateArrows = (ctx, deltaTime) => {
+        setActiveArrows(prev => {
+          return prev.filter(arrow => {
+            // Apply physics
+            arrow.vx *= AIR_RESISTANCE;
+            arrow.vy *= AIR_RESISTANCE;
+            arrow.vy += GRAVITY;
+            arrow.vx += windSpeed * WIND_INFLUENCE;
+            
+            arrow.x += arrow.vx;
+            arrow.y += arrow.vy;
+            
+            // Draw arrow
+            ctx.save();
+            ctx.translate(arrow.x, arrow.y);
+            const angle = Math.atan2(arrow.vy, arrow.vx);
+            ctx.rotate(angle);
+            
+            // Arrow shaft
+            ctx.strokeStyle = '#eab308';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-30, 0);
+            ctx.stroke();
+            
+            // Arrow head
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(10, -4);
+            ctx.lineTo(10, 4);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+            
+            // Check collision with targets
+            let hit = false;
+            setTargets(currentTargets => {
+              return currentTargets.map(target => {
+                const dx = arrow.x - target.x;
+                const dy = arrow.y - target.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < target.radius) {
+                  hit = true;
+                  const damage = Math.min(50, Math.sqrt(arrow.vx ** 2 + arrow.vy ** 2) * 2);
+                  const newHealth = target.health - damage;
+                  
+                  // Create hit effect
+                  addHitEffect(arrow.x, arrow.y);
+                  
+                  // Create particles
+                  createParticles(arrow.x, arrow.y, 10);
+                  
+                  // Update score and combo
+                  const hitScore = Math.floor(damage * 10);
+                  setScore(s => s + hitScore);
+                  setCombo(c => c + 1);
+                  
+                  if (newHealth <= 0) {
+                    // Target destroyed
+                    setScore(s => s + 500); // Bonus for destruction
+                    createParticles(target.x, target.y, 30);
+                    return null;
+                  }
+                  
+                  return { ...target, health: newHealth };
+                }
+                return target;
+              }).filter(target => target !== null);
+            });
+            
+            // Remove arrow if out of bounds or hit
+            return !hit && 
+                   arrow.y < canvasRef.current.height + 50 && 
+                   arrow.x < canvasRef.current.width + 50 &&
+                   arrow.x > -50 &&
+                   arrow.time < 5000; // 5 second lifetime
+          });
+        });
+      };
+      
+      const updateTargets = (ctx, deltaTime) => {
+        targets.forEach(target => {
+          if (target.moving) {
+            target.x += target.speed * target.direction;
+            if (target.x > canvasRef.current.width - target.radius || 
+                target.x < target.radius) {
+              target.direction *= -1;
+            }
+          }
+          
+          // Draw target
+          ctx.fillStyle = target.health > 50 ? '#ef4444' : 
+                         target.health > 20 ? '#f97316' : '#dc2626';
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Draw target rings
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, target.radius * 0.6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, target.radius * 0.3, 0, Math.PI * 2);
+          ctx.stroke();
+          
+          // Draw health text
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${Math.ceil(target.health)}%`, target.x, target.y + 5);
+        });
+      };
+      
+      const updateParticles = (ctx, deltaTime) => {
+        setParticles(prev => {
+          return prev.filter(particle => {
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+            particle.alpha -= 0.02;
+            
+            ctx.fillStyle = `rgba(${particle.color}, ${particle.alpha})`;
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            return particle.alpha > 0;
+          });
+        });
+      };
+      
+      const updateHitEffects = (ctx, deltaTime) => {
+        setHitEffects(prev => {
+          return prev.filter(effect => {
+            effect.scale += 0.1;
+            effect.alpha -= 0.05;
+            
+            ctx.strokeStyle = `rgba(255, 50, 50, ${effect.alpha})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(effect.x, effect.y, effect.scale * 20, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            return effect.alpha > 0;
+          });
+        });
+      };
+      
+      const createParticles = (x, y, count) => {
+        const newParticles = [];
+        for (let i = 0; i < count; i++) {
+          newParticles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 8,
+            vy: (Math.random() - 0.5) * 8,
+            radius: Math.random() * 3 + 1,
+            color: '255, 100, 100',
+            alpha: 1
+          });
+        }
+        setParticles(prev => [...prev, ...newParticles]);
+      };
+      
+      const addHitEffect = (x, y) => {
+        setHitEffects(prev => [...prev, {
+          x,
+          y,
+          scale: 1,
+          alpha: 1
+        }]);
+      };
+      
+      // Event handlers
+      const handleMouseDown = (e) => {
+        if (arrows <= 0 || !gameActive) return;
+        
+        const rect = canvasRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        setIsDragging(true);
+        setDragStart({ x, y });
+        setDragEnd({ x, y });
+        setShowAimLine(true);
+      };
+      
+      const handleMouseMove = (e) => {
+        if (!isDragging) return;
+        
+        const rect = canvasRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        setDragEnd({ x, y });
+      };
+      
+      const handleMouseUp = (e) => {
+        if (!isDragging || arrows <= 0) return;
+        
+        setIsDragging(false);
+        setShowAimLine(false);
+        
+        const rect = canvasRef.current.getBoundingClientRect();
+        const endX = e.clientX - rect.left;
+        const endY = e.clientY - rect.top;
+        
+        // Calculate arrow velocity
+        const powerX = (dragStart.x - endX) * 0.2;
+        const powerY = (dragStart.y - endY) * 0.2;
+        
+        // Create new arrow
+        const newArrow = {
+          id: Date.now(),
+          x: dragStart.x,
+          y: dragStart.y,
+          vx: powerX,
+          vy: powerY,
+          time: 0
+        };
+        
+        setActiveArrows(prev => [...prev, newArrow]);
+        setArrows(a => a - 1);
+        
+        // Reset combo if missed
+        setTimeout(() => {
+          if (combo > 0 && activeArrows.length === 0) {
+            setCombo(0);
+          }
+        }, 1000);
+      };
+      
+      // Touch event handlers
+      const handleTouchStart = (e) => {
+        e.preventDefault();
+        handleMouseDown(e.touches[0]);
+      };
+      
+      const handleTouchMove = (e) => {
+        e.preventDefault();
+        handleMouseMove(e.touches[0]);
+      };
+      
+      const handleTouchEnd = (e) => {
+        e.preventDefault();
+        handleMouseUp(e.changedTouches[0]);
+      };
+      
+      // Game control functions
+      const resetGame = () => {
+        setScore(0);
+        setCombo(0);
+        setArrows(10);
+        setTargets([]);
+        setActiveArrows([]);
+        setParticles([]);
+        setHitEffects([]);
+        setGameActive(true);
+        setWindSpeed((Math.random() - 0.5) * 4);
+        
+        // Generate new targets
+        const newTargets = [];
+        for (let i = 0; i < 3; i++) {
+          newTargets.push({
+            id: i,
+            x: 600 + Math.random() * 200,
+            y: 100 + Math.random() * 200,
+            radius: 20 + Math.random() * 15,
+            health: 100,
+            moving: Math.random() > 0.5,
+            speed: Math.random() * 1 + 0.5,
+            direction: Math.random() > 0.5 ? 1 : -1
+          });
+        }
+        setTargets(newTargets);
+      };
+      
+      const addArrows = () => {
+        setArrows(a => a + 100);
+      };
+      
+      const initGame = () => {
+        // Nothing needed here for now
+      };
+      
+      // Combo multiplier effect
+      const comboMultiplier = combo >= 5 ? 2 : combo >= 3 ? 1.5 : 1;
+      
+      return (
+        <div className="game-container">
+          <div className="header">
+            <h1>ArcStrike</h1>
+            <p>Precision Archery Challenge</p>
+          </div>
+          
+          <div className="stats-container">
+            <div className="stat">
+              <div className="stat-label">SCORE</div>
+              <div className="stat-value">{score}</div>
+            </div>
+            <div className="stat">
+              <div className="stat-label">ARROWS</div>
+              <div className="stat-value">{arrows}</div>
+            </div>
+            <div className="stat">
+              <div className="stat-label">COMBO</div>
+              <div className="stat-value">
+                {combo}
+                {comboMultiplier > 1 && <span style={{ fontSize: '1rem', color: '#fbbf24' }}> x{comboMultiplier}</span>}
+              </div>
+            </div>
+            <div className="stat">
+              <div className="stat-label">TARGETS</div>
+              <div className="stat-value">{targets.length}</div>
+            </div>
+          </div>
+          
+          <canvas
+            ref={canvasRef}
+            width="800"
+            height="500"
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          />
+          
+          <div className="controls">
+            <button className="btn" onClick={resetGame} disabled={arrows > 0}>
+              {arrows > 0 ? 'New Game' : 'Play Again'}
+            </button>
+            <button className="btn" onClick={addArrows} disabled={arrows >= 20}>
+              Get Arrows (+5)
+            </button>
+          </div>
+          
+          <div className="instructions">
+            <h3>How to Play</h3>
+            <ul>
+              <li>Click/tap and drag to aim your arrow</li>
+            
+            </ul>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<ArcherGame />);
+  </script>
+</body>
+</html>
